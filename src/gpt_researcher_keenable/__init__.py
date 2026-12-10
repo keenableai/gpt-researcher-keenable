@@ -54,20 +54,21 @@ def _body(item: dict[str, Any]) -> str:
 
 
 def _objective(query: str, kwargs: dict[str, Any]) -> str:
-    """The user's underlying task for this search, or "" when there is none.
+    """The explicitly supplied ``objective`` keyword, or "" when there is none.
 
-    Taken from an explicit ``objective`` keyword, else from the original research
-    question on the ``researcher`` GPT Researcher may pass (``researcher.query``);
-    ``query`` is only the sub-query. A value equal to the sub-query adds nothing
-    and is dropped.
+    Nothing is inferred from the host (for example ``researcher.query``): the
+    objective is sent to the search provider, so only text the host chose to
+    supply is forwarded. A value equal to the sub-query adds nothing and is
+    dropped; the comparison happens before truncation. The result is capped at
+    1,000 Unicode code points (``str`` slicing counts code points).
     """
     value = kwargs.get("objective")
-    if value is None:
-        value = getattr(kwargs.get("researcher"), "query", None)
     if not isinstance(value, str):
         return ""
-    value = value.strip()[:MAX_OBJECTIVE_CHARS]
-    return "" if value == query.strip() else value
+    value = value.strip()
+    if value == query.strip():
+        return ""
+    return value[:MAX_OBJECTIVE_CHARS]
 
 
 class KeenableSearch:

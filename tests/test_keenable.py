@@ -88,12 +88,25 @@ def test_objective_kwarg_is_sent_in_the_body(post):
     assert post.calls[0]["json"]["query"] == "rust async runtimes"
 
 
-def test_objective_defaults_to_the_original_research_question(post):
+def test_researcher_alone_sends_no_objective(post):
     class _Researcher:
         query = "Which async runtime should a latency-bound Rust service use?"
 
     KeenableSearch("tokio latency benchmarks", researcher=_Researcher()).search()
-    assert post.calls[0]["json"]["objective"] == _Researcher.query
+    assert "objective" not in post.calls[0]["json"]
+
+
+def test_identical_long_objective_and_query_is_omitted(post):
+    text = "a" * 1001
+    KeenableSearch(f" {text} ", objective=text).search()
+    assert "objective" not in post.calls[0]["json"]
+
+
+def test_distinct_long_objective_is_capped_at_1000_code_points(post):
+    KeenableSearch("q", objective="a" * 999 + "\U0001F50D" + "b").search()
+    assert post.calls[0]["json"]["objective"] == "a" * 999 + "\U0001F50D"
+    KeenableSearch("q", objective="x" * 1000).search()
+    assert post.calls[1]["json"]["objective"] == "x" * 1000
 
 
 def test_objective_is_omitted_when_absent_blank_or_equal_to_the_query(post):
