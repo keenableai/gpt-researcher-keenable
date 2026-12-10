@@ -102,6 +102,12 @@ def test_identical_long_objective_and_query_is_omitted(post):
     assert "objective" not in post.calls[0]["json"]
 
 
+def test_objective_that_truncates_to_the_query_is_omitted(post):
+    query = "q" * 1000
+    KeenableSearch(query, objective=query + " Focus on primary sources.").search()
+    assert "objective" not in post.calls[0]["json"]
+
+
 def test_distinct_long_objective_is_capped_at_1000_code_points(post):
     KeenableSearch("q", objective="a" * 999 + "\U0001F50D" + "b").search()
     assert post.calls[0]["json"]["objective"] == "a" * 999 + "\U0001F50D"

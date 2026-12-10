@@ -66,9 +66,12 @@ def _objective(query: str, kwargs: dict[str, Any]) -> str:
     if not isinstance(value, str):
         return ""
     value = value.strip()
-    if value == query.strip():
+    sub_query = query.strip()
+    if value == sub_query:
         return ""
-    return value[:MAX_OBJECTIVE_CHARS]
+    value = value[:MAX_OBJECTIVE_CHARS]
+    # Truncation can cut an objective down to just the sub-query.
+    return "" if value in (sub_query, sub_query[:MAX_OBJECTIVE_CHARS]) else value
 
 
 class KeenableSearch:
