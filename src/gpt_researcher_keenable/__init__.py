@@ -71,7 +71,7 @@ def _objective(query: str, kwargs: dict[str, Any]) -> str:
         return ""
     value = value[:MAX_OBJECTIVE_CHARS]
     # Truncation can cut an objective down to just the sub-query.
-    return "" if value in (sub_query, sub_query[:MAX_OBJECTIVE_CHARS]) else value
+    return "" if value == sub_query else value
 
 
 class KeenableSearch:
