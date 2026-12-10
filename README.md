@@ -32,11 +32,9 @@ combines with built-in retrievers like any other name, e.g.
   `query` stays the sub-query. Nothing is inferred: a `researcher` (or its
   question) passed alone sends no objective, because the objective is forwarded to
   the search provider and may be logged. It is stripped, omitted when equal to the
-  sub-query, and capped at 1,000 Unicode code points. GPT Researcher's own search
-  loop does not pass it, so it needs a host that supplies one. The API describes the field as: "Optional. Pass it whenever the search serves a larger task or multi-step research, or the query alone is ambiguous. In one to three
-  plain sentences, say what the search is for, what the query leaves out (who, where,
-  when, which sources count) and what earlier searches found. Don't restate the
-  question or include personal or confidential details. At most 1,000 characters."
+  sub-query, and capped at 1,000 Unicode code points. Hosts and callers should always fill it in
+  on search calls; the plugin does not inject one. GPT Researcher's own search
+  loop does not pass it, so it needs a host that supplies one. The API describes the field as: "Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters."
 - With `query_domains`, the search is restricted to the first domain.
 - Any network, HTTP or parsing failure, and an invalid `KEENABLE_API_URL`, is
   logged and yields `[]`, so one provider cannot abort a research run.
