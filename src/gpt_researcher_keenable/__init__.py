@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 import requests
 
 __all__ = ["KeenableSearch"]
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,7 @@ MAX_BODY_CHARS = 500
 MIN_RESULTS, MAX_RESULTS = 1, 50
 TIMEOUT_SECONDS = 30
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+MAX_OBJECTIVE_CHARS = 1000
 
 
 def _base_url() -> str:
@@ -52,6 +53,27 @@ def _body(item: dict[str, Any]) -> str:
     return text[:MAX_BODY_CHARS]
 
 
+def _objective(query: str, kwargs: dict[str, Any]) -> str:
+    """The explicitly supplied ``objective`` keyword, or "" when there is none.
+
+    Nothing is inferred from the host (for example ``researcher.query``): the
+    objective is sent to the search provider, so only text the host chose to
+    supply is forwarded. A value equal to the sub-query adds nothing and is
+    dropped; the comparison happens before truncation. The result is capped at
+    1,000 Unicode code points (``str`` slicing counts code points).
+    """
+    value = kwargs.get("objective")
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    sub_query = query.strip()
+    if value == sub_query:
+        return ""
+    value = value[:MAX_OBJECTIVE_CHARS]
+    # Truncation can cut an objective down to just the sub-query.
+    return "" if value == sub_query else value
+
+
 class KeenableSearch:
     """GPT Researcher retriever backed by the Keenable search API.
 
@@ -66,6 +88,7 @@ class KeenableSearch:
     def __init__(self, query: str, query_domains: list[str] | None = None, **kwargs: Any):
         self.query = query
         self.query_domains = list(query_domains or [])
+        self.objective = _objective(query, kwargs)
         self.api_key = (os.environ.get("KEENABLE_API_KEY") or "").strip()
         # A bad KEENABLE_API_URL is reported, not raised: the contract is that
         # a failing provider yields no results instead of aborting the run.
@@ -92,6 +115,8 @@ class KeenableSearch:
             path = "/v1/search/public"
 
         payload: dict[str, Any] = {"query": self.query, "max_results": limit}
+        if self.objective:
+            payload["objective"] = self.objective
         # The API filters by a single site, so the first domain is used.
         if self.query_domains:
             payload["site"] = self.query_domains[0]

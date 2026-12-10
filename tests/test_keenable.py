@@ -82,6 +82,52 @@ def test_payload_carries_query_limit_and_first_domain(post):
     assert post.calls[0]["json"] == {"query": "q", "max_results": 5, "site": "docs.python.org"}
 
 
+def test_objective_kwarg_is_sent_in_the_body(post):
+    KeenableSearch("rust async runtimes", objective="Comparing runtimes for a latency-bound service.").search()
+    assert post.calls[0]["json"]["objective"] == "Comparing runtimes for a latency-bound service."
+    assert post.calls[0]["json"]["query"] == "rust async runtimes"
+
+
+def test_researcher_alone_sends_no_objective(post):
+    class _Researcher:
+        query = "Which async runtime should a latency-bound Rust service use?"
+
+    KeenableSearch("tokio latency benchmarks", researcher=_Researcher()).search()
+    assert "objective" not in post.calls[0]["json"]
+
+
+def test_identical_long_objective_and_query_is_omitted(post):
+    text = "a" * 1001
+    KeenableSearch(f" {text} ", objective=text).search()
+    assert "objective" not in post.calls[0]["json"]
+
+
+def test_objective_that_truncates_to_the_query_is_omitted(post):
+    query = "q" * 1000
+    KeenableSearch(query, objective=query + " Focus on primary sources.").search()
+    assert "objective" not in post.calls[0]["json"]
+
+
+def test_objective_is_kept_when_the_query_extends_it(post):
+    objective = "o" * 1000
+    KeenableSearch(objective + " Focus on cost.", objective=objective).search()
+    assert post.calls[0]["json"]["objective"] == objective
+
+
+def test_distinct_long_objective_is_capped_at_1000_code_points(post):
+    KeenableSearch("q", objective="a" * 999 + "\U0001F50D" + "b").search()
+    assert post.calls[0]["json"]["objective"] == "a" * 999 + "\U0001F50D"
+    KeenableSearch("q", objective="x" * 1000).search()
+    assert post.calls[1]["json"]["objective"] == "x" * 1000
+
+
+def test_objective_is_omitted_when_absent_blank_or_equal_to_the_query(post):
+    KeenableSearch("cats").search()
+    KeenableSearch("cats", objective="  ").search()
+    KeenableSearch("cats", objective="cats").search()
+    assert all("objective" not in call["json"] for call in post.calls)
+
+
 def test_payload_has_no_site_without_domains(post):
     KeenableSearch("q", query_domains=[]).search()
     assert "site" not in post.calls[0]["json"]

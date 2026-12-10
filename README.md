@@ -28,6 +28,13 @@ combines with built-in retrievers like any other name, e.g.
   scrapes each page for its content, the same as with the built-in web retrievers.
 - `max_results` from GPT Researcher (`MAX_SEARCH_RESULTS_PER_QUERY`) is passed to
   the API, clamped to its 1-50 range.
+- `objective`: sent only when the host passes an explicit `objective` keyword;
+  `query` stays the sub-query. Nothing is inferred: a `researcher` (or its
+  question) passed alone sends no objective, because the objective is forwarded to
+  the search provider and may be logged. It is stripped, omitted when equal to the
+  sub-query, and capped at 1,000 Unicode code points. Hosts and callers should always fill it in
+  on search calls; the plugin does not inject one. GPT Researcher's own search
+  loop does not pass it, so it needs a host that supplies one. The API describes the field as: "Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters."
 - With `query_domains`, the search is restricted to the first domain.
 - Any network, HTTP or parsing failure, and an invalid `KEENABLE_API_URL`, is
   logged and yields `[]`, so one provider cannot abort a research run.

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gpt-researcher-keenable"
-version = "0.1.0"
+version = "0.1.1"
 description = "Keenable web search as a GPT Researcher retriever plugin. No API key needed."
 authors = [{ name = "Keenable", email = "hello@keenable.ai" }]
 maintainers = [{ name = "keenableai" }]
