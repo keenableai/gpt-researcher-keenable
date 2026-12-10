@@ -82,6 +82,27 @@ def test_payload_carries_query_limit_and_first_domain(post):
     assert post.calls[0]["json"] == {"query": "q", "max_results": 5, "site": "docs.python.org"}
 
 
+def test_objective_kwarg_is_sent_in_the_body(post):
+    KeenableSearch("rust async runtimes", objective="Comparing runtimes for a latency-bound service.").search()
+    assert post.calls[0]["json"]["objective"] == "Comparing runtimes for a latency-bound service."
+    assert post.calls[0]["json"]["query"] == "rust async runtimes"
+
+
+def test_objective_defaults_to_the_original_research_question(post):
+    class _Researcher:
+        query = "Which async runtime should a latency-bound Rust service use?"
+
+    KeenableSearch("tokio latency benchmarks", researcher=_Researcher()).search()
+    assert post.calls[0]["json"]["objective"] == _Researcher.query
+
+
+def test_objective_is_omitted_when_absent_blank_or_equal_to_the_query(post):
+    KeenableSearch("cats").search()
+    KeenableSearch("cats", objective="  ").search()
+    KeenableSearch("cats", objective="cats").search()
+    assert all("objective" not in call["json"] for call in post.calls)
+
+
 def test_payload_has_no_site_without_domains(post):
     KeenableSearch("q", query_domains=[]).search()
     assert "site" not in post.calls[0]["json"]

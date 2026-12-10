@@ -28,6 +28,15 @@ combines with built-in retrievers like any other name, e.g.
   scrapes each page for its content, the same as with the built-in web retrievers.
 - `max_results` from GPT Researcher (`MAX_SEARCH_RESULTS_PER_QUERY`) is passed to
   the API, clamped to its 1-50 range.
+- `objective`: the original research question is sent as `objective` while `query`
+  stays the sub-query. It is read from an `objective` keyword or from
+  `researcher.query` when the host passes a `researcher`; with neither, none is sent.
+  GPT Researcher's own search loop passes `researcher` only to MCP retrievers, so
+  there it needs a host that supplies it. The API describes the field as: "Optional.
+  Use for multi-step or ambiguous searches; omit for simple lookups. In one to three
+  plain sentences, say what the search is for, what the query leaves out (who, where,
+  when, which sources count) and what earlier searches found. Don't restate the
+  question or include personal or confidential details. At most 1,000 characters."
 - With `query_domains`, the search is restricted to the first domain.
 - Any network, HTTP or parsing failure, and an invalid `KEENABLE_API_URL`, is
   logged and yields `[]`, so one provider cannot abort a research run.
